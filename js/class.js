@@ -33,11 +33,10 @@
     const wrap = document.createElement('div');
     wrap.innerHTML = `<div class="abar ${cfg.full ? 'full' : ''}">
       <div class="asrc">
-        <label class="isrc asrc-file" title="${esc(tr('audioFile'))}" aria-label="${esc(tr('audioFile'))}">${SRC.up}<input type="file" accept="audio/*" hidden></label>
-        ${cfg.audioUrl ? (hasLink ? `<button type="button" class="isrc" data-a="link" title="${esc(tr('loadLink'))}" aria-label="${esc(tr('loadLink'))}">${SRC.link}</button>`
-          : `<a class="isrc" href="${esc(cfg.audioUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(tr('openLink'))}" aria-label="${esc(tr('openLink'))}">${SRC.link}</a>`) : ''}
-        <span class="recpill">${STAR}<span>${esc(tr('rec'))}</span></span>
-        ${cfg.ttsAllowed && player.ttsSupported ? `<span class="tsep"></span><button type="button" class="isrc txt" data-a="tts">${SRC.tts}<span>${esc(tr('tts'))}</span></button><span class="twhen">${esc(tr('ttsWhen'))}</span>` : ''}
+        ${!cfg.audioUrl ? `<label class="isrc asrc-file" title="${esc(tr('audioFile'))}" aria-label="${esc(tr('audioFile'))}">${SRC.up}<input type="file" accept="audio/*" hidden></label>
+        <span class="recpill">${STAR}<span>${esc(tr('rec'))}</span></span>` : ''}
+        ${cfg.audioUrl && !hasLink ? `<a class="isrc" href="${esc(cfg.audioUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(tr('openLink'))}" aria-label="${esc(tr('openLink'))}">${SRC.link}</a>` : ''}
+        ${!cfg.audioUrl && cfg.ttsAllowed && player.ttsSupported ? `<span class="tsep"></span><button type="button" class="isrc txt" data-a="tts">${SRC.tts}<span>${esc(tr('tts'))}</span></button><span class="twhen">${esc(tr('ttsWhen'))}</span>` : ''}
       </div>
       <div class="actl">
         <button type="button" class="ic" data-a="back" aria-label="${esc(tr('back5'))}" title="${esc(tr('back5'))}">${ICON.back}<span>5</span></button>
@@ -52,6 +51,7 @@
       <p class="anote" data-r="note" aria-live="polite"></p></div>`;
     const bar = wrap.firstElementChild;
     host.insertBefore(bar, host.firstChild);
+    { const sc = bar.querySelector('.asrc'); if (sc && !sc.children.length) sc.remove(); }
 
     const $ = (s) => bar.querySelector(s);
     const all = (s) => bar.querySelectorAll(s);
@@ -105,9 +105,8 @@
         link: () => (ytId ? player.loadYoutube(ytId) : player.loadUrl(cfg.audioUrl)), tts: () => player.useTts(),
       }[b.dataset.a] || (() => {}))();
     });
-    bar.querySelector('input[type=file]').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (f) player.loadFile(f);
-    });
+    const fi = bar.querySelector('input[type=file]');
+    if (fi) fi.addEventListener('change', (e) => { const f = e.target.files[0]; if (f) player.loadFile(f); });
     const off = player.on(sync); sync();
     return () => off();
   }

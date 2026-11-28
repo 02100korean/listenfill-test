@@ -248,6 +248,7 @@
     if (view.ttsText) player.setSegments(T.segmentsFor(view.ttsText, view.cues).segs, view.cues);
     else if (view.cues) player.setSegments(view.cues.map(() => ''), view.cues);
     if (window.LF.player.youtubeId(view.audioUrl)) player.loadYoutube(window.LF.player.youtubeId(view.audioUrl));
+    else if (window.LF.player.isAudioUrl(view.audioUrl)) player.loadUrl(view.audioUrl);
     S.stu = { player, offBar: null, id, preview, view, vals: view.blanks.map(() => ''), open: view.blanks.map((b) => (view.hintMode === 'show' ? b.level : 0)), res: null, name: '' };
     drawStudent();
   }
@@ -285,7 +286,7 @@
     const hlOk = wrap && nLine === v.cues.length;
     const filled = st.vals.filter((x) => x.trim()).length, total = v.blanks.length;
     const score = st.res ? st.res.filter((r) => r.ok).length : 0;
-    $app.innerHTML = `${st.preview ? `<div class="t-head"><div class="in" style="height:44px"><span style="font-size:13px">미리보기 · 학생에게 이렇게 보여요</span><a class="pill" style="margin-left:auto;text-decoration:none" href="#/${S.q && S.q.id ? 'edit/' + S.q.id : 'new'}">편집으로 돌아가기</a></div></div>` : ''}
+    const html = `${st.preview ? `<div class="t-head"><div class="in" style="height:44px"><span style="font-size:13px">미리보기 · 학생에게 이렇게 보여요</span><a class="pill" style="margin-left:auto;text-decoration:none" href="#/${S.q && S.q.id ? 'edit/' + S.q.id : 'new'}">편집으로 돌아가기</a></div></div>` : ''}
       <div class="s-wrap"><header class="s-head"><div class="s-top"><span class="logo">${LOGO}<span>ListenFill</span></span><span class="pill">${esc(t('student'))}</span>
         <select class="lang" aria-label="${esc(t('lang'))}">${i18n.LANGS.map((l) => `<option value="${l.code}" ${l.code === i18n.lang ? 'selected' : ''}>${l.label}</option>`).join('')}</select></div>
         <h1>${esc(v.title)}</h1><p>${esc(t('instr'))}<br>${esc(t('punct'))}</p>
@@ -295,6 +296,14 @@
       <footer class="s-foot"><div class="prog"><span>${esc(t('progress'))}</span><span class="bar"><i style="width:${total ? (filled / total) * 100 : 0}%"></i></span><b>${filled} / ${total}</b></div>
         ${st.res ? `<div class="result"><span class="sc">${score} / ${total}</span><span>${esc(score === total ? t('correct') : t('wrong'))}</span></div><button type="button" class="btn primary" id="sRetry">${esc(t('retry'))}</button>`
           : `<button type="button" class="btn primary" id="sCheck">${esc(t('check'))}</button>`}</footer></div>`;
+    // 유튜브 영상은 DOM에서 떼었다 붙이면 처음부터 다시 로드되므로, 음원 칸(#sAudio)은 그대로 두고 나머지만 바꾼다
+    const oldWrap = $app.querySelector('.s-wrap');
+    if (st.keepAudio && oldWrap && oldWrap.querySelector('#sAudio')) {
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      const nw = tmp.querySelector('.s-wrap');
+      ['.s-head', '.s-body', '.s-foot'].forEach((sel) => oldWrap.querySelector(sel).replaceWith(nw.querySelector(sel)));
+    } else $app.innerHTML = html;
+    st.keepAudio = true;
     const $ = (s) => $app.querySelector(s);
     st.offBar = window.LF.ui.mountBar($('#sAudio'), st.player, { tr: t, full: false, audioUrl: v.audioUrl, ttsAllowed: !!v.ttsText });
     if (st.offHL) { st.offHL(); st.offHL = null; }
